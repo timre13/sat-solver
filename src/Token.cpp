@@ -10,7 +10,7 @@ std::string_view tokenTypeToStr(TokenType type)
         "<->", // Equivalence
         "->",  // Implication
         "v",   // Disjunction
-        "^",   // Conjunction
+        "∧",   // Conjunction
         "¬",   // Not
         "l",   // Variable
         "(",   // BracketBegin

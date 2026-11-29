@@ -121,5 +121,64 @@ int main(int argc, char** argv)
     removeDoubleNot();
     printFormula();
 
+    // Apply distributivity
+    tree.callRecursively([](TreeNode& node, int){
+        auto& children = node.getChildren();
+        for (size_t i{1}; !children.empty() && i < children.size()-1; ++i)
+        {
+            auto& child = children[i];
+            if (child->getValue() && child->getValue()->getType() == TokenType::Disjunction
+             && !children[i+1]->getChildren().empty())
+            {
+                auto left = children[i-1];
+                auto right = children[i+1];
+                bool ok = true;
+                for (size_t j{1}; j < right->getChildren().size(); j += 2)
+                {
+                    auto ch = right->getChildren()[j];
+                    if (ch->getValue() && ch->getValue()->getType() != TokenType::Conjunction)
+                    {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (ok)
+                {
+                    std::cout << "Applying distributivity\n";
+                    std::vector<std::shared_ptr<TreeNode>> rightVals{};
+                    for (size_t j{}; j < right->getChildren().size(); j += 2)
+                    {
+                        rightVals.push_back(right->getChildren()[j]);
+                    }
+
+                    children.erase(children.begin()+i-1);
+                    children.erase(children.begin()+i-1);
+                    children.erase(children.begin()+i-1);
+
+                    size_t jj{};
+                    for (size_t j{}; j < rightVals.size(); ++j)
+                    {
+                        const auto& rval = rightVals[j];
+                        auto inserted = *children.insert(children.begin()+jj, std::make_shared<TreeNode>());
+                        auto& iChildren = inserted->getChildren();
+                        iChildren.push_back(std::make_shared<TreeNode>(std::make_shared<Token>(*left->getValue())));
+                        iChildren.push_back(std::make_shared<TreeNode>(std::make_shared<Token>(TokenType::Disjunction)));
+                        iChildren.push_back(std::make_shared<TreeNode>(std::make_shared<Token>(*rval->getValue())));
+
+                        if (j != rightVals.size()-1)
+                        {
+                            children.insert(children.begin()+jj+1, std::make_shared<TreeNode>(std::make_shared<Token>(TokenType::Conjunction)));
+                            ++jj;
+                        }
+                        ++jj;
+                    }
+                }
+            }
+        }
+    });
+    printFormula();
+    removeDoubleNot();
+    printFormula();
+
     return 0;
 };

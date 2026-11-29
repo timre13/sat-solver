@@ -15,6 +15,10 @@ private:
     void callRecursively(std::function<void(TreeNode&, int)> func, int level);
 
 public:
+    TreeNode()
+    {
+    }
+
     TreeNode(Token::tokenConstIt_t begin, Token::tokenConstIt_t end)
     {
         loadTokens(begin, end);

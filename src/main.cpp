@@ -1,8 +1,92 @@
 #include <iostream>
 #include <string>
+#include <set>
+#include <algorithm>
 #include "Parser.h"
+#include "SetVar.h"
 #include "Token.h"
 #include "TreeNode.h"
+
+using Clause_t = std::set<std::shared_ptr<SetVar>>;
+using ClauseSet_t = std::set<Clause_t>;
+
+static ClauseSet_t convertToSet(TreeNode& tree)
+{
+    std::vector<std::shared_ptr<Token>> flat;
+    {
+        int lastLevel=0;
+        tree.callRecursively([&lastLevel, &flat](TreeNode& node, int level){
+            std::cout << "NODE [" << level << "]: " << node.str() << '\n';
+            if (level > lastLevel && level > 1)
+                flat.push_back(std::make_shared<Token>(TokenType::BracketBegin));
+            else if (level < lastLevel)
+                flat.push_back(std::make_shared<Token>(TokenType::BracketEnd));
+            lastLevel = level;
+            if (node.getValue())
+                flat.push_back(node.getValue());
+        });
+        flat.push_back(std::make_shared<Token>(TokenType::BracketEnd));
+    }
+
+    std::cout << "Flat tree:\n";
+    for (const auto& v : flat)
+    {
+         std::cout << v->str();
+    }
+    std::cout << '\n';
+
+    ClauseSet_t out;
+
+    Clause_t current;
+    bool negate = false;
+    for (const auto& token : flat)
+    {
+        if (token->getType() == TokenType::Variable)
+        {
+            current.emplace(std::make_unique<SetVar>(token, negate));
+            negate = false;
+        }
+        else if (token->getType() == TokenType::Not)
+        {
+            negate = true;
+        }
+        else if (token->getType() == TokenType::Conjunction)
+        {
+            out.emplace(std::move(current));
+        }
+    }
+    if (!current.empty())
+        out.emplace(std::move(current));
+
+    return out;
+}
+
+template <typename T>
+static std::string concatSet(const T& cl, std::function<std::string(const typename T::value_type&)> toStr)
+{
+    if (cl.empty()) return std::string{};
+    std::string out = "{ ";
+    out += toStr(*cl.begin());
+    std::for_each(std::next(cl.begin()), cl.end(), [&out, toStr] (auto val) {
+        out.append(", ").append(toStr(val));
+    });
+    out += " }";
+    return out;
+}
+
+static std::string setToStr(const ClauseSet_t& set)
+{
+    std::string out;
+    out += "{ ";
+    for (const auto& clause : set)
+    {
+        out += concatSet(clause, [](const std::shared_ptr<SetVar>& c){ return c->str(); });
+        out += ", ";
+    }
+    out += " }";
+
+    return out;
+}
 
 int main(int argc, char** argv)
 {
@@ -179,6 +263,9 @@ int main(int argc, char** argv)
     printFormula();
     removeDoubleNot();
     printFormula();
+
+    auto set = convertToSet(tree);
+    std::cout << setToStr(set) << '\n';
 
     return 0;
 };

@@ -11,7 +11,7 @@
 - [x] Apply negations (De Morgan)
 - [x] Apply distributivity
 - [x] Convert formula to CNF
-- [ ] Convert to sets
+- [x] Convert to sets
 - [ ] Simplify formula
     - [ ] Remove clauses that are always true
 
